@@ -1,0 +1,16 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Raw and processed datasets (never push large CSV/Parquet files to GitHub)
+!data/raw/*.csv
+!data/processed/*.parquet
+
+# Python cache files
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Saved heavy model binaries
+models/*.joblib

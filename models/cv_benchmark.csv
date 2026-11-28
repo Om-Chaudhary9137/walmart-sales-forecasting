@@ -1,0 +1,6 @@
+model,mean_cv_wmae,std_cv_wmae,fit_time_sec
+04_XGBoost,2804.92,229.53,12.59
+05_LightGBM,3154.62,314.32,5.69
+03_HistGradientBoosting,3444.65,295.54,17.65
+02_Baseline_Ridge,14945.53,910.86,1.58
+01_Baseline_Mean,15640.9,622.35,0.91
