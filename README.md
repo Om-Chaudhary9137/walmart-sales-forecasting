@@ -15,7 +15,7 @@ An end-to-end Machine Learning project that predicts weekly department-level sal
 ![Streamlit Dashboard](models/dashboard.png)
 
 - **FastAPI Backend (`:8000`):** Serves real-time predictions and per-request SHAP feature impacts via REST API.
-- **Interactive Dashboards:** Both **Streamlit (`:8501`)** and **Plotly Dash (`:8050`)** connect to the FastAPI endpoint to display live sales forecasts and feature explanations.
+- **Interactive Dashboards:** Both **Streamlit (`:8501`)**  connect to the FastAPI endpoint to display live sales forecasts and feature explanations.
 
 ---
 
