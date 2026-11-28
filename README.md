@@ -1,12 +1,28 @@
+<div align="center">
+
 # 🛒 Walmart Enterprise Weekly Store Sales Forecasting & Explainability
 
-![Python](https://shields.io)
-![LightGBM](https://shields.io)
-![FastAPI](https://shields.io)
-![Streamlit](https://shields.io)
-![SHAP](https://shields.io)
+[![Python](https://shields.io)](https://python.org)
+[![LightGBM](https://shields.io)](https://readthedocs.io)
+[![FastAPI](https://shields.io)](https://tiangolo.com)
+[![Streamlit](https://shields.io)](https://streamlit.io)
+[![SHAP](https://shields.io)](https://readthedocs.io)
 
-An end-to-end, **leakage-free Machine Learning forecasting system** predicting weekly department-level demand across **45 Walmart stores and 81 departments** (421,570 panel records). Built with modular Scikit-Learn pipelines, Optuna Bayesian optimization, SHAP explainability, a decoupled **FastAPI** microservice, and interactive **Streamlit** & **Plotly Dash (DBC)** dashboards.
+**An end-to-end, leakage-free Machine Learning forecasting system predicting weekly department-level demand across 45 Walmart stores and 81 departments (421,570 panel records).**
+
+</div>
+
+---
+
+## 🖥️ Live Interactive Dashboard & Decoupled Microservice UI
+
+<p align="center">
+  <b>Streamlit Executive Forecaster (Connected to FastAPI ML Engine + Live SHAP Explanations)</b><br/>
+  <img src="models/streamlit_dashboard.png" alt="Streamlit Executive Dashboard" width="95%"/>
+</p>
+
+- **Real-Time Microservice Inference:** Streamlit (`:8501`) connect dynamically to the FastAPI backend (`:8000`) via REST endpoints (`/metadata`, `/predict`).
+- **Per-Prediction Explainability:** Every forecast returns both the dollar sales prediction and the top feature-level dollar impacts computed live via `shap.TreeExplainer`.
 
 ---
 
@@ -45,105 +61,115 @@ Using a strict **chronological train/validation split** (reserving the final **2
 
 ---
 
-## 🏗️ System Architecture
+## 🔍 Exploratory Data Analysis (EDA) & Modeling Decisions
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <b>1. Target Skewness &amp; Customer Returns</b><br/>
+      <img src="models/eda_01_target_distribution.png" alt="Target Distribution" width="100%"/>
+    </td>
+    <td align="center" width="50%">
+      <b>2. Promotional Markdown Missingness (MNAR)</b><br/>
+      <img src="models/eda_02_markdown_missingness.png" alt="Markdown Missingness" width="100%"/>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <b>3. Seasonality &amp; Store Type Hierarchy</b><br/>
+      <img src="models/eda_03_seasonality_and_store_type.png" alt="Seasonality and Store Type" width="100%"/>
+    </td>
+    <td align="center" width="50%">
+      <b>4. Numeric Feature Correlation Matrix</b><br/>
+      <img src="models/eda_04_correlation_heatmap.png" alt="Correlation Heatmap" width="100%"/>
+    </td>
+  </tr>
+</table>
+
+### Key EDA Findings Translated into Features
+
+1. **Pre-Christmas Surge Nuance:** Weekly sales peak **1–2 weeks before December 25** (gift shopping window) rather than on Christmas week itself, whereas Thanksgiving peaks on the exact holiday week. Engineered `days_to_christmas`, `is_pre_christmas`, `is_thanksgiving_week`, and cyclical `week_sin` / `week_cos` features.
+2. **Structural Missingness (MNAR) in Markdowns:** `MarkDown1–5` were 100% unrecorded prior to November 2011. Created binary activity flags (`mark_down_i_active`) before filling `0.0` so tree models distinguish untracked weeks from zero-discount weeks.
+3. **Negative Weekly Sales (Returns):** ~0.3% of rows contain negative sales due to net customer product returns; preserved valid return dynamics and avoided raw `log(y)` transformations.
+4. **Zero Data Leakage & Horizon Safety:** Partitioned chronologically (`train_split` < cutoff <= `val_split`) before computing any statistics, and excluded short-term lags (`lag_1`) unavailable across a 28-week forecast horizon.
+
+---
+
+## 📈 Unseen Validation & SHAP Model Explainability
+
+<p align="center">
+  <b>Unseen 28-Week Forecast &amp; Residuals Distribution</b><br/>
+  <img src="models/eval_actual_vs_predicted.png" alt="Actual vs Predicted" width="95%"/>
+</p>
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <b>Global Feature Importance (Mean |SHAP|)</b><br/>
+      <img src="models/shap_bar.png" alt="SHAP Bar" width="100%"/>
+    </td>
+    <td align="center" width="50%">
+      <b>Directional SHAP Beeswarm Impact</b><br/>
+      <img src="models/shap_summary.png" alt="SHAP Summary" width="100%"/>
+    </td>
+  </tr>
+</table>
+
+### Key Explainability Insights
+
+- **Baseline Demand Anchors:** `dept_id` (~\$12,800 mean impact) and `store_size` (~\$5,500 mean impact) establish baseline store-department capacity, with grocery departments (`90+`) driving up to `+$100,000` above global average.
+- **Non-Linear Macro Effects:** Despite near-zero linear Pearson correlation in EDA, `cpi` and `unemployment` rank among top SHAP drivers because LightGBM captures non-linear regional purchasing-power shifts.
+- **Unbiased Residuals:** Prediction errors cluster tightly around `$0` with symmetric tails across the unseen 28-week horizon.
+
+---
+
+## 🏗️ System Architecture & Repository Structure
 
 ```text
 walmart-sales-forecasting/
 ├── data/
-│   ├── raw/                             # Original Kaggle CSVs (train, features, stores, test)
-│   └── processed/                       # Compressed Apache Parquet artifacts
-│       ├── walmart_merged_clean.parquet # Standardized master dataset for EDA
-│       ├── train_split.parquet          # Chronological historical training split
-│       └── val_split.parquet            # Locked unseen future 28-week split
+│   ├── raw/                                  # Original Kaggle CSVs (train, features, stores, test)
+│   └── processed/                            # Compressed Apache Parquet artifacts
+│       ├── walmart_merged_clean.parquet      # Standardized master dataset for EDA
+│       ├── train_split.parquet               # Chronological historical training split
+│       └── val_split.parquet                 # Locked unseen future 28-week split
 ├── notebooks/
-│   └── 01_eda_and_cleaning.ipynb        # Deep EDA, missingness audit & schema verification
+│   └── 01_eda_and_cleaning.ipynb             # Deep EDA, missingness audit & schema verification
 ├── src/
-│   ├── config.py                        # Centralized paths, constants & identifiers (Zero hardcoding)
-│   ├── utils.py                         # Dynamic regex snake_case converter & WMAE metric
-│   ├── problem_spec.py                  # Formal Data Contract & primary-key validator
-│   ├── ingest.py                        # Relational joins (many_to_one validated) -> Parquet
-│   ├── data_prep.py                     # Deterministic cleaning + temporal split + leakage-free imputation
-│   ├── features.py                      # Custom Scikit-Learn transformer + dynamic dtype selectors
-│   ├── model_selection.py               # Expanding-window temporal CV benchmarking
-│   ├── train.py                         # Optuna Bayesian hyperparameter tuning + .joblib export
-│   └── evaluate.py                      # One-time unseen validation metrics & SHAP plots
+│   ├── config.py                             # Centralized paths, constants & identifiers (Zero hardcoding)
+│   ├── utils.py                              # Dynamic regex snake_case converter & WMAE metric
+│   ├── problem_spec.py                       # Formal Data Contract & primary-key validator
+│   ├── ingest.py                             # Relational joins (many_to_one validated) -> Parquet
+│   ├── data_prep.py                          # Deterministic cleaning + temporal split + leakage-free imputation
+│   ├── features.py                           # Custom Scikit-Learn transformer + dynamic dtype selectors
+│   ├── model_selection.py                    # Expanding-window temporal CV benchmarking
+│   ├── train.py                              # Optuna Bayesian hyperparameter tuning + .joblib export
+│   └── evaluate.py                           # One-time unseen validation metrics & SHAP plots
 ├── app/
-│   ├── api.py                           # Universal FastAPI REST service (CORS + Pydantic + Live SHAP)
-│   ├── streamlit_app.py                 # SaaS-grade Streamlit UI client
-│   └── dash_app.py                      # Plotly Dash + Dash Bootstrap Components (DBC) UI client
-├── models/                              # Serialized .joblib pipeline, JSON metrics & evaluation PNGs
-├── .streamlit/config.toml               # Custom dark theme configuration
+│   ├── api.py                                # Universal FastAPI REST service (CORS + Pydantic + Live SHAP)
+│   ├── streamlit_app.py                      # SaaS-grade Streamlit UI client
+│   └── dash_app.py                           # Plotly Dash + Dash Bootstrap Components (DBC) UI client
+├── models/
+│   ├── walmart_best_pipeline.joblib          # Serialized preprocessing + tuned LightGBM artifact
+│   ├── cv_benchmark.csv                      # Cross-validation leaderboard
+│   ├── eval_metrics.json                     # Unseen validation metrics
+│   ├── streamlit_dashboard.png               # Streamlit executive dashboard screenshot
+│   ├── eda_01_target_distribution.png        # Target skewness & signed-log distribution
+│   ├── eda_02_markdown_missingness.png       # MNAR promotional markdown rollout analysis
+│   ├── eda_03_seasonality_and_store_type.png # Holiday peaks & Store Type A/B/C hierarchy
+│   ├── eda_04_correlation_heatmap.png        # Feature correlation matrix
+│   ├── eval_actual_vs_predicted.png          # Unseen 28-week forecast & residual histogram
+│   ├── shap_bar.png                          # Top 15 global feature impacts (Mean |SHAP|)
+│   └── shap_summary.png                      # Directional SHAP Beeswarm plot
+├── .streamlit/config.toml                    # Custom dark theme configuration
+├── .gitignore
 ├── requirements.txt
 └── README.md
 ```
 
 ---
 
-## 🔍 Key Engineering & Data Science Decisions
+## 🔌 REST API & Multi-Frontend Microservice Architecture
 
-1. **Zero Data Leakage (Temporal Discipline):**
-   - Partitioned panel data strictly by date (`train_split` < cutoff <= `val_split`) before computing any dataset-wide statistics.
-   - Fitted all imputers, encoders, and scalers strictly inside each expanding-window CV fold.
-2. **EDA-Driven, Horizon-Safe Feature Engineering:**
-   - **Pre-Christmas Surge Discovery:** EDA revealed sales peak **1–2 weeks before December 25** rather than on Christmas week itself; engineered `days_to_christmas` and `is_pre_christmas` flags alongside cyclical `week_sin` / `week_cos` encodings.
-   - **MNAR Promotional Tracking:** Identified a November 2011 structural rollout in `MarkDown1–5`; added binary activity flags (`mark_down_i_active`) prior to zero-imputation.
-   - **Multi-Step Horizon Safety:** Excluded short-term lags (`lag_1`) that become unavailable (`NaN`) across a 28-week forecast horizon.
-3. **Zero Hardcoding & Fast I/O:**
-   - Dynamic regex `to_snake_case()` schema standardization, dynamic dtype column routing in `ColumnTransformer`, and compressed Apache Parquet storage.
-4. **Decoupled Microservice Deployment:**
-   - **FastAPI (`app/api.py`)** exposes `/health`, `/metadata`, and `/predict` endpoints returning both dollar forecasts and top-12 per-request **SHAP feature contributions**, consumed simultaneously by **Streamlit** and **Plotly Dash (DBC)**.
+The FastAPI backend (`app/api.py`) serves both **Streamlit** (`app/streamlit_app.py`) and **Plotly Dash DBC** (`app/dash_app.py`) simultaneously over HTTP:
 
----
-
-## 📈 Visual Insights & Model Explainability
-
-| Unseen Validation Forecast & Residuals | Global Feature Impact (SHAP) |
-| :---: | :---: |
-| ![Actual vs Predicted](models/eval_actual_vs_predicted.png) | ![SHAP Summary](models/shap_summary.png) |
-
----
-
-## 🚀 Quickstart & Local Execution
-
-### 1. Environment Setup
-
-```bash
-git clone https://github.com
-cd walmart-sales-forecasting
-
-python -m venv .venv
-source .venv/bin/activate        # On Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-```
-
-### 2. Run End-to-End ML Pipeline
-
-Place Kaggle's `train.csv`, `features.csv`, and `stores.csv` inside `data/raw/`, then execute:
-
-```bash
-python -m src.ingest           # Merge relational tables & validate schema -> Parquet
-python -m src.data_prep        # Leakage-free cleaning & chronological split
-python -m src.model_selection  # Benchmark 5 algorithms via temporal CV
-python -m src.train            # Tune LightGBM with Optuna & export .joblib pipeline
-python -m src.evaluate         # Evaluate once on unseen 28-week holdout & generate SHAP plots
-```
-
-### 3. Launch Decoupled Microservice & Dashboards
-
-```bash
-# Terminal 1: Start FastAPI ML Backend
-uvicorn app.api:app --reload --port 8000
-
-# Terminal 2: Start Streamlit Executive Dashboard
-streamlit run app/streamlit_app.py
-
-```
-
----
-
-## 🛠️ Tech Stack
-
-- **Data Processing & Storage:** Pandas, NumPy, Apache Parquet (`pyarrow`)
-- **Machine Learning & Tuning:** Scikit-Learn (`Pipeline`, `ColumnTransformer`), LightGBM, XGBoost, Optuna
-- **Explainability (XAI):** SHAP (`TreeExplainer`)
-- **Backend & Frontends:** FastAPI, Uvicorn, Pydantic, Streamlit, Plotly Dash, Dash Bootstrap Components
