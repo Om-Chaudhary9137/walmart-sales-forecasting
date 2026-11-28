@@ -40,6 +40,7 @@ We used a **chronological split** (holding out the final **28 future weeks** as 
 | **Final Production Pipeline** | **Unseen 28-Week Holdout** | **\$2,334.58** | **+85.1%** |
 
 ### Unseen Holdout Summary
+
 - **Validation WMAE:** `$2,334.58`
 - **Validation MAE:** `$2,313.09` | **RMSE:** `$4,141.88`
 - **Holiday Week MAE:** `$2,484.58` vs **Normal Week MAE:** `$2,306.73`
@@ -55,6 +56,7 @@ We used a **chronological split** (holding out the final **28 future weeks** as 
 | ![Seasonality and Store Type](models/eda_03_seasonality_and_store_type.png) | ![Correlation Heatmap](models/eda_04_correlation_heatmap.png) |
 
 ### Key Takeaways from EDA
+
 1. **Pre-Christmas Surge:** Sales peak **1–2 weeks before Christmas** due to gift shopping, while Thanksgiving peaks during the exact holiday week. We added `days_to_christmas`, `is_pre_christmas`, and cyclical `week_sin` / `week_cos` features.
 2. **Markdown Tracking Rollout:** `MarkDown1–5` were unrecorded before November 2011. We created binary activity flags (`mark_down_i_active`) before filling missing values with `0.0`.
 3. **Negative Sales (Returns):** ~0.3% of rows reflect net customer returns and were preserved as valid business data.
@@ -71,6 +73,7 @@ We used a **chronological split** (holding out the final **28 future weeks** as 
 | ![SHAP Bar](models/shap_bar.png) | ![SHAP Summary](models/shap_summary.png) |
 
 ### Key Explainability Insights
+
 - **Primary Drivers:** `dept_id` and `store_size` establish baseline sales capacity, with high-volume grocery departments (`90+`) pushing forecasts up to `+$100,000` above average.
 - **Macro Signals:** Although `cpi` and `unemployment` showed near-zero linear correlation, tree splits capture their non-linear regional impact.
 - **Balanced Errors:** Residuals center tightly around `$0` with no major systematic bias.
